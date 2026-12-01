@@ -4,9 +4,10 @@ import { useState, useEffect, useMemo, useRef, Fragment } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
-import { GROUP_SLOTS, SHIFT_SLOTS, SUMMER_SLOTS, WINTER_SPECIAL_COURSE, WINTER_SPECIAL_TOPICS, SUMMER_PERIOD, WINTER_PERIOD, SUMMER_APPLY_PERIOD, WINTER_APPLY_PERIOD, applyDates, seasonSlots, isMainSlotOnDate, PREP_MINUTES_PER_DAY, prepMinutesForDay, prepMinutesTotal } from '@/types'
+import { GROUP_SLOTS, SHIFT_SLOTS, SUMMER_SLOTS, WINTER_SPECIAL_COURSE, WINTER_SPECIAL_TOPICS, WINTER_UNAVAILABLE_SLOTS, SUMMER_PERIOD, WINTER_PERIOD, SUMMER_APPLY_PERIOD, WINTER_APPLY_PERIOD, applyDates, seasonSlots, isMainSlotOnDate, PREP_MINUTES_PER_DAY, prepMinutesForDay, prepMinutesTotal } from '@/types'
 import type { Attendance, LoggedInTeacher, SeasonPeriod, ApplyPeriod } from '@/types'
 import TeachersTab from './TeachersTab'
+import CapacityTab from './CapacityTab'
 
 const MAIN_SLOTS = new Set<number>([2, 3])
 const isMainSlot = (slot: number) => MAIN_SLOTS.has(slot)
@@ -318,7 +319,7 @@ type ShiftRow = {
 export default function AdminPage() {
   const router = useRouter()
   const [teacher, setTeacher] = useState<LoggedInTeacher | null>(null)
-  const [activeTab, setActiveTab] = useState<'attendance' | 'shift' | 'summer' | 'apply' | 'map' | 'teachers'>('attendance')
+  const [activeTab, setActiveTab] = useState<'attendance' | 'shift' | 'summer' | 'apply' | 'map' | 'capacity' | 'teachers'>('attendance')
 
   // 勤怠タブ
   const [selectedMonth, setSelectedMonth] = useState(currentMonth)
@@ -1199,12 +1200,13 @@ export default function AdminPage() {
       {/* タブバー */}
       <div className="border-b border-gray-200 bg-white">
         <div className="max-w-screen-xl mx-auto px-6 flex gap-1 pt-2">
-          {(['attendance', 'shift', 'summer', 'apply', 'map', 'teachers'] as const).map((tab) => {
+          {(['attendance', 'shift', 'summer', 'apply', 'map', 'capacity', 'teachers'] as const).map((tab) => {
             const label = tab === 'attendance' ? '勤怠管理'
               : tab === 'shift' ? '空き時間帯'
               : tab === 'summer' ? SHIFT_SEASONS[shiftSeason].name
               : tab === 'apply' ? '申込一覧'
               : tab === 'map' ? '割当マップ'
+              : tab === 'capacity' ? '講習の状況'
               : '講師登録'
             return (
               <button
@@ -2691,6 +2693,22 @@ export default function AdminPage() {
 
         {/* ===== 割当マップタブ（日付×コマで申込と講師の状況を俯瞰） ===== */}
         {activeTab === 'teachers' && <TeachersTab />}
+
+        {/* ===== 講習の状況タブ（日付×コマの空き・講師ごとの担当の偏り。表示のみ） ===== */}
+        {activeTab === 'capacity' && (
+          <CapacityTab
+            seasonToggle={seasonToggle}
+            seasonName={SHIFT_SEASONS[shiftSeason].name}
+            dates={summerApplyDates}
+            slots={applyPeriod.slots}
+            unavailableSlots={shiftSeason === 'winter' ? WINTER_UNAVAILABLE_SLOTS : {}}
+            teachers={summerTeachers}
+            availability={summerRows}
+            applySlots={applySlots}
+            studentNameByApplyId={new Map(applyRows.map(r => [r.id, r.student_name]))}
+            loading={summerLoading || applyLoading}
+          />
+        )}
 
         {activeTab === 'map' && (() => {
           const teacherNameById = new Map<string, string>()
