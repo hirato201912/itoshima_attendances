@@ -373,6 +373,8 @@ export default function AdminPage() {
   const [deletingApplyId, setDeletingApplyId] = useState<string | null>(null)
   const [togglingCompletedId, setTogglingCompletedId] = useState<string | null>(null)
   const [togglingApplyConfirmKey, setTogglingApplyConfirmKey] = useState<string | null>(null)
+  // 保護者連絡用テキスト：コピー直後に「コピーしました」を出す申込ID
+  const [copiedScheduleId, setCopiedScheduleId] = useState<string | null>(null)
   // 管理者追加コマ用ピッカーの一時 state
   const [adminAddDate, setAdminAddDate] = useState('')
   const [adminAddSlot, setAdminAddSlot] = useState('')
@@ -2436,6 +2438,65 @@ export default function AdminPage() {
                                                 )
                                               })}
                                             </div>
+                                          </div>
+                                        )
+                                      })()}
+                                      {shiftSeason === 'winter' && (() => {
+                                        // 保護者連絡用テキスト（冬期のみ）：確定済みのコマ＋中3特別講座を日付・時間順に並べる。表示とコピーのみでDBは変更しない
+                                        type Line = { date: string; slot: number; note: string }
+                                        const lines: Line[] = slots
+                                          .filter(s => s.is_confirmed)
+                                          .map(s => ({ date: s.date, slot: s.slot, note: '' }))
+                                        for (const n of r.special_slots ?? []) {
+                                          lines.push({ date: WINTER_SPECIAL_COURSE.date, slot: n, note: `高校入試対策 特別講座「${specialTopicName(n)}」` })
+                                        }
+                                        lines.sort((a, b) => a.date.localeCompare(b.date) || a.slot - b.slot)
+                                        const text = lines.length === 0 ? '' : [
+                                          `${r.student_name}さん 冬期講習の日程`,
+                                          '',
+                                          ...lines.map(l => {
+                                            const info = SUMMER_SLOTS.find(x => x.slot === l.slot)
+                                            const [, mm, dd] = l.date.split('-').map(Number)
+                                            const dow = '日月火水木金土'[new Date(l.date + 'T00:00:00').getDay()]
+                                            const time = info ? `${info.start}〜${info.end}` : ''
+                                            return `${mm}月${dd}日（${dow}）${time}${l.note ? `　${l.note}` : ''}`
+                                          }),
+                                        ].join('\n')
+                                        const copy = async () => {
+                                          try {
+                                            await navigator.clipboard.writeText(text)
+                                            setCopiedScheduleId(r.id)
+                                            setTimeout(() => setCopiedScheduleId(cur => (cur === r.id ? null : cur)), 2000)
+                                          } catch {
+                                            alert('コピーできませんでした。文章を選択してコピーしてください。')
+                                          }
+                                        }
+                                        return (
+                                          <div className="mb-3 bg-white border border-gray-200 rounded-lg px-3 py-2.5">
+                                            <div className="flex items-center gap-2 mb-2">
+                                              <span className="text-xs font-bold text-gray-700">保護者への連絡用テキスト</span>
+                                              <span className="text-[11px] text-gray-500">確定済みのコマのみ</span>
+                                              {lines.length > 0 && (
+                                                <button
+                                                  onClick={copy}
+                                                  className="ml-auto px-3 py-1 rounded text-white text-xs font-bold"
+                                                  style={{ backgroundColor: copiedScheduleId === r.id ? '#16A34A' : ORANGE }}
+                                                >
+                                                  {copiedScheduleId === r.id ? 'コピーしました' : 'コピー'}
+                                                </button>
+                                              )}
+                                            </div>
+                                            {lines.length === 0 ? (
+                                              <div className="text-xs text-gray-400">確定したコマはまだありません</div>
+                                            ) : (
+                                              <textarea
+                                                readOnly
+                                                value={text}
+                                                rows={lines.length + 3}
+                                                onFocus={(e) => e.currentTarget.select()}
+                                                className="w-full text-sm text-gray-800 font-sans leading-relaxed border border-gray-200 rounded px-2 py-1.5 bg-gray-50 resize-none"
+                                              />
+                                            )}
                                           </div>
                                         )
                                       })()}
