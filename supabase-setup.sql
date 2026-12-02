@@ -79,3 +79,20 @@ ALTER TABLE juku_summer_apply_slots DISABLE ROW LEVEL SECURITY;
 CREATE INDEX IF NOT EXISTS idx_juku_summer_apply_created ON juku_summer_apply(created_at);
 CREATE INDEX IF NOT EXISTS idx_juku_summer_apply_slots_apply ON juku_summer_apply_slots(apply_id);
 CREATE INDEX IF NOT EXISTS idx_juku_summer_apply_slots_date ON juku_summer_apply_slots(date);
+
+-- 6. juku_lesson_reports（指導メモ：臨時）
+-- 指導報告書のシステムが使えない間、講師が /report で授業の様子をテキストで残す。管理画面「指導メモ」タブで閲覧
+CREATE TABLE IF NOT EXISTS juku_lesson_reports (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  teacher_id uuid NOT NULL REFERENCES itoshima_teachers(id) ON DELETE CASCADE,
+  date date NOT NULL,
+  student_name text NOT NULL,
+  content text NOT NULL,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now()
+);
+
+ALTER TABLE juku_lesson_reports DISABLE ROW LEVEL SECURITY;
+
+CREATE INDEX IF NOT EXISTS idx_juku_lesson_reports_date ON juku_lesson_reports(date);
+CREATE INDEX IF NOT EXISTS idx_juku_lesson_reports_teacher ON juku_lesson_reports(teacher_id);

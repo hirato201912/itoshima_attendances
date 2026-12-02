@@ -190,6 +190,9 @@ export default function AttendancePage() {
           <Link href="/history" className="text-white/90 text-sm underline underline-offset-2">
             勤怠履歴
           </Link>
+          <Link href="/report" className="text-white/90 text-sm underline underline-offset-2">
+            指導メモ
+          </Link>
           <button
             onClick={handleLogout}
             className="bg-white/20 text-white text-sm px-3 py-1.5 rounded-lg"
@@ -209,6 +212,15 @@ export default function AttendancePage() {
       </div>
 
       <main className="max-w-lg mx-auto px-4 py-6">
+
+        {/* 指導メモ（臨時）：指導報告書のシステムが使えない間の書き残し用 */}
+        <Link
+          href="/report"
+          className="mb-4 block rounded-2xl p-4 bg-white shadow-sm border border-orange-200"
+        >
+          <p className="text-sm font-bold text-gray-800">指導メモを書く ›</p>
+          <p className="text-xs text-gray-500 mt-0.5">指導報告書のシステム復旧まで、授業の様子はこちらに記入してください</p>
+        </Link>
 
         {showWinterBanner && (
           <Link

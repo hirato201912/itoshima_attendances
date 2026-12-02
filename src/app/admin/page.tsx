@@ -8,6 +8,7 @@ import { GROUP_SLOTS, SHIFT_SLOTS, SUMMER_SLOTS, WINTER_SPECIAL_COURSE, WINTER_S
 import type { Attendance, LoggedInTeacher, SeasonPeriod, ApplyPeriod } from '@/types'
 import TeachersTab from './TeachersTab'
 import CapacityTab from './CapacityTab'
+import ReportsTab from './ReportsTab'
 
 const MAIN_SLOTS = new Set<number>([2, 3])
 const isMainSlot = (slot: number) => MAIN_SLOTS.has(slot)
@@ -319,7 +320,7 @@ type ShiftRow = {
 export default function AdminPage() {
   const router = useRouter()
   const [teacher, setTeacher] = useState<LoggedInTeacher | null>(null)
-  const [activeTab, setActiveTab] = useState<'attendance' | 'shift' | 'summer' | 'apply' | 'map' | 'capacity' | 'teachers'>('attendance')
+  const [activeTab, setActiveTab] = useState<'attendance' | 'shift' | 'summer' | 'apply' | 'map' | 'capacity' | 'reports' | 'teachers'>('attendance')
 
   // 勤怠タブ
   const [selectedMonth, setSelectedMonth] = useState(currentMonth)
@@ -1200,13 +1201,14 @@ export default function AdminPage() {
       {/* タブバー */}
       <div className="border-b border-gray-200 bg-white">
         <div className="max-w-screen-xl mx-auto px-6 flex gap-1 pt-2">
-          {(['attendance', 'shift', 'summer', 'apply', 'map', 'capacity', 'teachers'] as const).map((tab) => {
+          {(['attendance', 'shift', 'summer', 'apply', 'map', 'capacity', 'reports', 'teachers'] as const).map((tab) => {
             const label = tab === 'attendance' ? '勤怠管理'
               : tab === 'shift' ? '空き時間帯'
               : tab === 'summer' ? SHIFT_SEASONS[shiftSeason].name
               : tab === 'apply' ? '申込一覧'
               : tab === 'map' ? '割当マップ'
               : tab === 'capacity' ? '講習の状況'
+              : tab === 'reports' ? '指導メモ'
               : '講師登録'
             return (
               <button
@@ -2693,6 +2695,9 @@ export default function AdminPage() {
 
         {/* ===== 割当マップタブ（日付×コマで申込と講師の状況を俯瞰） ===== */}
         {activeTab === 'teachers' && <TeachersTab />}
+
+        {/* ===== 指導メモタブ（臨時：講師が書いた授業の様子を閲覧） ===== */}
+        {activeTab === 'reports' && <ReportsTab />}
 
         {/* ===== 講習の状況タブ（日付×コマの空き・講師ごとの担当の偏り。表示のみ） ===== */}
         {activeTab === 'capacity' && (
