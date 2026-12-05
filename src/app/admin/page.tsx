@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { GROUP_SLOTS, SHIFT_SLOTS, SUMMER_SLOTS, WINTER_SPECIAL_COURSE, WINTER_SPECIAL_TOPICS, WINTER_UNAVAILABLE_SLOTS, SUMMER_PERIOD, WINTER_PERIOD, SUMMER_APPLY_PERIOD, WINTER_APPLY_PERIOD, applyDates, seasonSlots, isMainSlotOnDate, PREP_MINUTES_PER_DAY, prepMinutesForDay, prepMinutesTotal } from '@/types'
 import type { Attendance, LoggedInTeacher, SeasonPeriod, ApplyPeriod } from '@/types'
 import TeachersTab from './TeachersTab'
-import CapacityTab from './CapacityTab'
+import CapacityTab, { type ShiftFix } from './CapacityTab'
 import ReportsTab from './ReportsTab'
 
 const MAIN_SLOTS = new Set<number>([2, 3])
@@ -847,6 +847,27 @@ export default function AdminPage() {
         .eq('date', date)
         .eq('slot', slot)
     }
+  }
+
+  // 講習の状況タブ：割当に合わせて講師シフトの確定数をまとめて直す（成功件数を返す）
+  const syncAllShiftCounts = async (fixes: ShiftFix[]): Promise<number> => {
+    let ok = 0
+    for (const f of fixes) {
+      const { error } = await supabase
+        .from('juku_summer_availability')
+        .update({ confirmed_count: f.next })
+        .eq('teacher_id', f.teacher_id)
+        .eq('date', f.date)
+        .eq('slot', f.slot)
+      if (error) continue
+      ok++
+      setSummerRows(prev => prev.map(r =>
+        r.teacher_id === f.teacher_id && r.date === f.date && r.slot === f.slot
+          ? { ...r, confirmed_count: f.next }
+          : r
+      ))
+    }
+    return ok
   }
 
   // 保護者申込：1コマの確定状態をトグル
@@ -2757,6 +2778,7 @@ export default function AdminPage() {
             applySlots={applySlots}
             studentNameByApplyId={new Map(applyRows.map(r => [r.id, r.student_name]))}
             loading={summerLoading || applyLoading}
+            onSyncShiftCounts={syncAllShiftCounts}
           />
         )}
 

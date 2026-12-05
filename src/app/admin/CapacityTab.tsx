@@ -1,12 +1,13 @@
 'use client'
 
-// 講習の状況タブ：季節講習の割り振り中に使う確認用の画面。表示専用で、DBへの書き込みは一切しない。
+// 講習の状況タブ：季節講習の割り振り中に使う確認用の画面。
+// DBへの書き込みは「割当に合わせてシフトを揃える」ボタン（親の onSyncShiftCounts）だけ。
 // ・先生ごとの日程（誰がいつ何人担当しているか）
 // ・割当と講師側の確定（confirmed_count）の食い違いチェック
 // ・保護者向けの空き状況（ウィンドウで開き、テキストでコピーできる）
 
 import { useState, useEffect, type ReactNode, type CSSProperties } from 'react'
-import { SUMMER_SLOTS, isMainSlotOnDate } from '@/types'
+import { SUMMER_SLOTS, isMainSlotOnDate, WINTER_SPECIAL_COURSE } from '@/types'
 
 const ORANGE = '#FF7F00'
 // 講師1人が1コマで受け持てる生徒数
@@ -34,7 +35,11 @@ type Props = {
   applySlots: ApplySlot[]
   studentNameByApplyId: Map<string, string>
   loading: boolean
+  // 講師シフトの確定数をまとめて書き換える（成功件数を返す）
+  onSyncShiftCounts: (fixes: ShiftFix[]) => Promise<number>
 }
+
+export type ShiftFix = { teacher_id: string; date: string; slot: number; next: number }
 
 const fmtD = (ds: string) => {
   const [, m, d] = ds.split('-').map(Number)
@@ -50,9 +55,11 @@ const dowColor = (dow: number) => (dow === 0 ? '#ef4444' : dow === 6 ? '#3b82f6'
 const slotInfo = (n: number) => SUMMER_SLOTS.find(s => s.slot === n)
 
 export default function CapacityTab({
-  seasonToggle, seasonName, dates, slots, unavailableSlots, teachers, availability, applySlots, studentNameByApplyId, loading,
+  seasonToggle, seasonName, dates, slots, unavailableSlots, teachers, availability, applySlots, studentNameByApplyId, loading, onSyncShiftCounts,
 }: Props) {
   const [parentViewOpen, setParentViewOpen] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+  const [syncResult, setSyncResult] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -92,6 +99,11 @@ export default function CapacityTab({
   type Issue = { teacher: Teacher; date: string; slot: number; message: string }
   const issues: Issue[] = []
   const issueKeys = new Set<string>()
+  // ボタンで直せるもの：シフトがあり、割当人数（上限2）と確定数が違うコマ
+  // 中3特別講座のコマは担当を割当で管理していないため対象外（手動のまま）
+  const isSpecialCell = (date: string, slot: number) =>
+    date === WINTER_SPECIAL_COURSE.date && (WINTER_SPECIAL_COURSE.slots as ReadonlyArray<number>).includes(slot)
+  const fixes: ShiftFix[] = []
   for (const t of teachers) {
     for (const d of dates) {
       for (const sl of slots) {
@@ -105,6 +117,8 @@ export default function CapacityTab({
         else if (n > 0 && cc === 0) message = `生徒${n}人が割り当てられていますが、講師シフトが「確定」になっていません（先生の画面に出ません）`
         else if (cc > 0 && n === 0) message = `講師シフトは${cc}人で確定していますが、割り当てられた生徒がいません`
         else if (cc > 0 && n !== cc) message = `講師シフトは${cc}人で確定、割り当てられた生徒は${n}人です`
+        const target = Math.min(n, STUDENTS_PER_TEACHER)
+        if (hasShift && cc !== target && !isSpecialCell(d, sl)) fixes.push({ teacher_id: t.id, date: d, slot: sl, next: target })
         if (message) {
           issues.push({ teacher: t, date: d, slot: sl, message })
           issueKeys.add(k)
@@ -195,6 +209,28 @@ export default function CapacityTab({
                 </span>
               )}
             </div>
+            {fixes.length > 0 && (
+              <div className="flex items-center gap-3 mb-3 flex-wrap">
+                <button
+                  onClick={async () => {
+                    if (!confirm(`講師シフトの人数（希望／1人／2人）を、生徒の割当に合わせて ${fixes.length} 件直します。
+シフト画面で手動で変えた人数も上書きされます。よろしいですか？`)) return
+                    setSyncing(true)
+                    setSyncResult(null)
+                    const ok = await onSyncShiftCounts(fixes)
+                    setSyncing(false)
+                    setSyncResult(ok === fixes.length ? `${ok} 件を直しました` : `${fixes.length} 件中 ${ok} 件を直しました（残りは失敗）`)
+                  }}
+                  disabled={syncing}
+                  className="text-xs font-bold px-3 py-1.5 rounded-lg text-white disabled:opacity-50"
+                  style={{ backgroundColor: ORANGE }}
+                >
+                  {syncing ? '直しています...' : `割当に合わせてシフトを揃える（${fixes.length} 件）`}
+                </button>
+                <span className="text-[11px] text-gray-500">出勤希望のない先生・中3特別講座のコマは対象外です</span>
+              </div>
+            )}
+            {syncResult && <div className="text-xs mb-2" style={{ color: '#166534' }}>{syncResult}</div>}
             {issues.length === 0 ? (
               <div className="text-sm" style={{ color: '#166534' }}>食い違いはありません</div>
             ) : (
