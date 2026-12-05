@@ -821,11 +821,45 @@ export default function AdminPage() {
     setTogglingConfirmKey(null)
   }
 
+  // 担当講師の割当に合わせて、講師シフトの確定数（0/1/2）を揃える
+  // - 数えるのは「確定済み かつ その講師が担当」の生徒コマ。3人以上でも2（満員）で止める
+  // - 講師がそのコマの出勤希望を出していない（シフト行がない）場合は何もしない（警告表示のみ）
+  // - 中3特別講座は申込の special_slots で別管理のため、ここには含まれない
+  const syncTeacherShiftCounts = async (nextSlots: SummerApplySlotRow[], teacherIds: (string | null)[], date: string, slot: number) => {
+    const ids = Array.from(new Set(teacherIds.filter((id): id is string => !!id)))
+    for (const teacherId of ids) {
+      const row = summerRows.find(r => r.teacher_id === teacherId && r.date === date && r.slot === slot)
+      if (!row) continue
+      const assigned = nextSlots.filter(s =>
+        s.date === date && s.slot === slot && s.is_confirmed && s.assigned_teacher_id === teacherId
+      ).length
+      const next = Math.min(assigned, 2)
+      if (row.confirmed_count === next) continue
+      setSummerRows(prev => prev.map(r =>
+        r.teacher_id === teacherId && r.date === date && r.slot === slot
+          ? { ...r, confirmed_count: next }
+          : r
+      ))
+      await supabase
+        .from('juku_summer_availability')
+        .update({ confirmed_count: next })
+        .eq('teacher_id', teacherId)
+        .eq('date', date)
+        .eq('slot', slot)
+    }
+  }
+
   // 保護者申込：1コマの確定状態をトグル
   const toggleApplyConfirm = async (applyId: string, date: string, slot: number, current: boolean) => {
     const key = `${applyId}_${date}_${slot}`
     if (togglingApplyConfirmKey) return
     setTogglingApplyConfirmKey(key)
+    const target = applySlots.find(s => s.apply_id === applyId && s.date === date && s.slot === slot)
+    const nextSlots = applySlots.map(s =>
+      s.apply_id === applyId && s.date === date && s.slot === slot
+        ? { ...s, is_confirmed: !current }
+        : s
+    )
     // 楽観的更新
     setApplySlots(prev => prev.map(s =>
       s.apply_id === applyId && s.date === date && s.slot === slot
@@ -838,11 +872,19 @@ export default function AdminPage() {
       .eq('apply_id', applyId)
       .eq('date', date)
       .eq('slot', slot)
+    await syncTeacherShiftCounts(nextSlots, [target?.assigned_teacher_id ?? null], date, slot)
     setTogglingApplyConfirmKey(null)
   }
 
   // 保護者申込：1コマに担当講師を割り当て（''=未割当=null）
+  // 前の担当・新しい担当の両方について、講師シフトの確定数を数え直す
   const setApplyAssignment = async (applyId: string, date: string, slot: number, teacherId: string | null) => {
+    const prevTeacherId = applySlots.find(s => s.apply_id === applyId && s.date === date && s.slot === slot)?.assigned_teacher_id ?? null
+    const nextSlots = applySlots.map(s =>
+      s.apply_id === applyId && s.date === date && s.slot === slot
+        ? { ...s, assigned_teacher_id: teacherId }
+        : s
+    )
     // 楽観的更新
     setApplySlots(prev => prev.map(s =>
       s.apply_id === applyId && s.date === date && s.slot === slot
@@ -855,6 +897,7 @@ export default function AdminPage() {
       .eq('apply_id', applyId)
       .eq('date', date)
       .eq('slot', slot)
+    await syncTeacherShiftCounts(nextSlots, [prevTeacherId, teacherId], date, slot)
   }
 
   // 保護者申込：1コマに受講科目を割り当て（''=未指定=null）
@@ -920,6 +963,8 @@ export default function AdminPage() {
       .eq('date', date)
       .eq('slot', slot)
       .eq('added_by_admin', true) // DB側でも：保護者分は誤って消えない
+    const nextSlots = applySlots.filter(s => !(s.apply_id === applyId && s.date === date && s.slot === slot))
+    await syncTeacherShiftCounts(nextSlots, [target.assigned_teacher_id], date, slot)
   }
 
   // 全件削除モーダルを開く（CSVダウンロード済みのときだけ押せる）
