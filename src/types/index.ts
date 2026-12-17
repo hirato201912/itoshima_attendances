@@ -255,3 +255,29 @@ export type SummerApplySlot = {
   date: string
   slot: number
 }
+
+// 入試直前対策講座（中3の塾生向け・全7回セット）。申込は juku_exam_apply に保存する
+export const EXAM_COURSE = {
+  dates: [
+    '2027-01-16', '2027-01-23', '2027-02-06', '2027-02-13',
+    '2027-02-20', '2027-02-27', '2027-03-06',
+  ],
+  closedDate: '2027-01-30',
+  start: '13:00',
+  end: '17:40',
+  subjects: ['国語', '数学', '社会', '理科', '英語'],
+  price: 7700,
+  // 申込締切（この日の終わりまで受付）。変更するときはここだけ直す
+  deadline: '2027-01-07',
+} as const
+
+export function isExamApplyClosed(): boolean {
+  return Date.now() > new Date(`${EXAM_COURSE.deadline}T23:59:59+09:00`).getTime()
+}
+
+export type ExamApply = {
+  id: string
+  student_name: string
+  notes: string | null
+  created_at: string
+}
