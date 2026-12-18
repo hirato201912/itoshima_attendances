@@ -68,32 +68,25 @@ function Price() {
 
 export default function ExamApplyPage() {
   const [studentName, setStudentName] = useState('')
-  const [confirming, setConfirming] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // ページは事前生成されるため、締切の判定は必ず閲覧時にブラウザで行う
   const closed = useSyncExternalStore(noSubscribe, isExamApplyClosed, () => false)
 
-  const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
-
-  const handleGoConfirm = () => {
+  // 入力は名前だけのため確認画面は設けず、ボタンを押したら申込を送る
+  const handleSubmit = async () => {
+    if (submitting) return
     if (!studentName.trim()) {
       setError('お子さんのお名前を入力してください')
       return
     }
-    setError(null)
-    setConfirming(true)
-    toTop()
-  }
-
-  const handleSubmit = async () => {
-    setError(null)
     // 画面を開いたまま締切を過ぎた場合
     if (isExamApplyClosed()) {
       setError(`${CLOSED_TITLE}${CLOSED_GUIDE}`)
       return
     }
+    setError(null)
     setSubmitting(true)
     const { error: insertErr } = await supabase
       .from('juku_exam_apply')
@@ -104,25 +97,22 @@ export default function ExamApplyPage() {
       return
     }
     setDone(true)
-    toTop()
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const errorBox = error && (
-    <div role="alert" className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700">{error}</div>
-  )
-
-  // ===== 送信完了 =====
+  // ===== 申込完了 =====
   if (done) {
     return (
       <div className="min-h-screen bg-gray-50">
         <Header title="入試直前対策講座 お申込みフォーム" />
         <main className="max-w-lg mx-auto px-4 py-8 space-y-4">
-          <div className="bg-white rounded-2xl shadow-sm p-6 text-center">
-            <h2 className="text-lg font-bold text-gray-800">お申込みを受け付けました</h2>
-            <p className="text-sm text-gray-800 mt-3 leading-relaxed">
-              {studentName.trim()} さん<br />
+          <div className="bg-white rounded-2xl shadow-sm p-6 text-center text-gray-800">
+            <p className="text-base font-bold break-words">{studentName.trim()} さん</p>
+            <h2 className="text-lg font-bold mt-1">お申込みを受け付けました</h2>
+            <p className="text-sm mt-3 leading-relaxed">
               第1回は{fmtMonthDay(EXAM_COURSE.dates[0])} {EXAM_COURSE.start}開始です。
             </p>
+            <p className="text-xs text-gray-500 mt-3">お名前に誤りがあれば、塾までご連絡ください。</p>
           </div>
           <Schedule />
         </main>
@@ -131,7 +121,7 @@ export default function ExamApplyPage() {
   }
 
   // ===== 受付終了 =====
-  if (closed && !confirming) {
+  if (closed) {
     return (
       <div className="min-h-screen bg-gray-50">
         <Header title="入試直前対策講座 お申込みフォーム" />
@@ -147,53 +137,9 @@ export default function ExamApplyPage() {
     )
   }
 
-  // ===== 確認画面 =====
-  if (confirming) {
-    return (
-      <div className="min-h-screen bg-gray-50 pb-28">
-        <Header title="入力内容のご確認" />
-        <main className="max-w-lg mx-auto px-4 py-5 space-y-4">
-          <div className="bg-white rounded-2xl shadow-sm px-4 py-3 text-sm text-gray-700 leading-relaxed">
-            まだ送信されていません。よろしければ画面下の「この内容で申し込む」を押してください。
-          </div>
-          <section className="bg-white rounded-2xl shadow-sm">
-            <div className="px-4 py-3">
-              <div className="text-xs text-gray-500 mb-1">お子さんのお名前</div>
-              <div className="text-base font-bold text-gray-800 break-words">{studentName.trim()}</div>
-            </div>
-          </section>
-          <Price />
-          <Schedule />
-          {errorBox}
-        </main>
-        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-3 z-30">
-          <div className="max-w-lg mx-auto flex gap-2">
-            <button
-              type="button"
-              onClick={() => { setConfirming(false); setError(null) }}
-              disabled={submitting}
-              className="w-1/3 py-3.5 rounded-xl font-bold text-base border-2 border-gray-200 text-gray-600 bg-white disabled:opacity-60"
-            >
-              修正する
-            </button>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={submitting}
-              className="flex-1 py-3.5 rounded-xl text-white font-bold text-base shadow-md disabled:opacity-60"
-              style={{ backgroundColor: ORANGE }}
-            >
-              {submitting ? '送信中…' : 'この内容で申し込む'}
-            </button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  // ===== 入力画面 =====
+  // ===== 申込画面 =====
   return (
-    <div className="min-h-screen bg-gray-50 pb-28">
+    <div className="min-h-screen bg-gray-50 pb-10">
       <Header title="入試直前対策講座 お申込みフォーム" />
       <main className="max-w-lg mx-auto px-4 py-5 space-y-4">
         <section className="rounded-2xl shadow-sm px-4 py-4 border-2" style={{ backgroundColor: '#FFF7ED', borderColor: ORANGE }}>
@@ -217,36 +163,36 @@ export default function ExamApplyPage() {
         <Schedule />
         <Price />
 
-        <section className="bg-white rounded-2xl shadow-sm px-4 py-4">
+        <section className="bg-white rounded-2xl shadow-sm px-4 py-4 border-2" style={{ borderColor: ORANGE }}>
+          <h2 className="text-base font-bold text-gray-800 mb-3">お申込み</h2>
           <label htmlFor="student-name" className="block text-sm font-bold text-gray-800 mb-2">
             お子さんのお名前
-            <span className="ml-2 text-xs font-normal" style={{ color: ORANGE }}>必須</span>
           </label>
           <input
             id="student-name"
             type="text"
             value={studentName}
-            onChange={e => setStudentName(e.target.value)}
+            onChange={e => { setStudentName(e.target.value); setError(null) }}
             placeholder="例：糸島 太郎"
             className="w-full px-3 py-3 border-2 border-gray-200 rounded-xl text-base focus:outline-none focus:border-orange-400"
           />
-        </section>
-
-        {errorBox}
-      </main>
-
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-3 z-30">
-        <div className="max-w-lg mx-auto">
+          <p className="text-sm text-gray-800 mt-4 text-center">
+            <span className="font-bold">全{COUNT}回・{PRICE_LABEL}</span>／2月分の授業料に加算
+          </p>
+          {error && (
+            <div role="alert" className="mt-3 bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700">{error}</div>
+          )}
           <button
             type="button"
-            onClick={handleGoConfirm}
-            className="w-full py-3.5 rounded-xl text-white font-bold text-base shadow-md"
+            onClick={handleSubmit}
+            disabled={submitting}
+            className="w-full mt-3 py-3.5 rounded-xl text-white font-bold text-base shadow-md disabled:opacity-60"
             style={{ backgroundColor: ORANGE }}
           >
-            入力内容を確認する
+            {submitting ? '送信中…' : `全${COUNT}回に申し込む`}
           </button>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   )
 }
