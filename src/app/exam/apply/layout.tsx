@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 const TITLE = '入試直前対策講座 お申込み｜糸島学習塾YES'
-const DESCRIPTION = '中学3年生向け「入試直前対策講座」（全7回）のお申込みフォームです。'
+const DESCRIPTION = '中学3年生向け「入試直前対策講座」（全8回）のお申込みフォームです。'
 
 export const metadata: Metadata = {
   title: TITLE,

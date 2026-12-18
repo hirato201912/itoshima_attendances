@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { supabase } from '@/lib/supabase'
 import { EXAM_COURSE, isExamApplyClosed } from '@/types'
 
-// 入試直前対策講座（中3・全7回セット）の保護者用申込フォーム。
+// 入試直前対策講座（中3・全8回セット）の保護者用申込フォーム。
 
 const ORANGE = '#FF7F00'
 const PRICE_LABEL = `${EXAM_COURSE.price.toLocaleString()}円（税込）`
@@ -47,7 +47,6 @@ function Schedule() {
       <p className="text-sm text-gray-800 mt-2">
         時間は毎回 <span className="font-bold tabular-nums">{EXAM_COURSE.start}〜{EXAM_COURSE.end}</span>（終了予定）です。
       </p>
-      <p className="text-xs text-gray-500 mt-1">※{fmtMonthDay(EXAM_COURSE.closedDate)}は休校日のため、実施しません。</p>
       <p className="text-sm text-gray-800 mt-2">欠席された回の<span className="font-bold">お振替はできません</span>。</p>
       <p className="text-xs text-gray-500 mt-2">※日時や内容は、やむを得ず変更する場合があります。その際は事前にご連絡します。</p>
     </section>

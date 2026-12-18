@@ -97,7 +97,7 @@ ALTER TABLE juku_lesson_reports DISABLE ROW LEVEL SECURITY;
 CREATE INDEX IF NOT EXISTS idx_juku_lesson_reports_date ON juku_lesson_reports(date);
 CREATE INDEX IF NOT EXISTS idx_juku_lesson_reports_teacher ON juku_lesson_reports(teacher_id);
 
--- 7. juku_exam_apply（入試直前対策講座の申込：中3・全7回セット）
+-- 7. juku_exam_apply（入試直前対策講座の申込：中3・全8回セット）
 -- 保護者が /exam/apply から1回送信するごとに1レコード。管理画面「入試直前講座」タブで閲覧
 CREATE TABLE IF NOT EXISTS juku_exam_apply (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
