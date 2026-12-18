@@ -278,6 +278,5 @@ export function isExamApplyClosed(): boolean {
 export type ExamApply = {
   id: string
   student_name: string
-  notes: string | null
   created_at: string
 }

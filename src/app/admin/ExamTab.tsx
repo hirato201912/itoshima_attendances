@@ -27,7 +27,7 @@ export default function ExamTab() {
   useEffect(() => {
     supabase
       .from('juku_exam_apply')
-      .select('id, student_name, notes, created_at')
+      .select('id, student_name, created_at')
       .order('created_at')
       .then(({ data, error }) => {
         setRows(data ?? [])
@@ -83,7 +83,6 @@ export default function ExamTab() {
             <thead>
               <tr className="bg-gray-50 text-left text-xs text-gray-500">
                 <th className="px-6 py-3">お名前</th>
-                <th className="px-4 py-3">連絡事項</th>
                 <th className="px-4 py-3">申込日時</th>
                 <th className="px-4 py-3" />
               </tr>
@@ -97,7 +96,6 @@ export default function ExamTab() {
                       <span className="ml-2 text-xs font-bold text-red-600">重複</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-gray-700 whitespace-pre-wrap">{r.notes}</td>
                   <td className="px-4 py-3 text-gray-500 whitespace-nowrap tabular-nums">{formatDateTime(r.created_at)}</td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     <button

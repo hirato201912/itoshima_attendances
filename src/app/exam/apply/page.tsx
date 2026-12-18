@@ -68,7 +68,6 @@ function Price() {
 
 export default function ExamApplyPage() {
   const [studentName, setStudentName] = useState('')
-  const [notes, setNotes] = useState('')
   const [confirming, setConfirming] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
@@ -98,7 +97,7 @@ export default function ExamApplyPage() {
     setSubmitting(true)
     const { error: insertErr } = await supabase
       .from('juku_exam_apply')
-      .insert({ student_name: studentName.trim(), notes: notes.trim() || null })
+      .insert({ student_name: studentName.trim() })
     setSubmitting(false)
     if (insertErr) {
       setError('送信に失敗しました。もう一度お試しください。')
@@ -157,16 +156,10 @@ export default function ExamApplyPage() {
           <div className="bg-white rounded-2xl shadow-sm px-4 py-3 text-sm text-gray-700 leading-relaxed">
             まだ送信されていません。よろしければ画面下の「この内容で申し込む」を押してください。
           </div>
-          <section className="bg-white rounded-2xl shadow-sm divide-y divide-gray-100">
+          <section className="bg-white rounded-2xl shadow-sm">
             <div className="px-4 py-3">
               <div className="text-xs text-gray-500 mb-1">お子さんのお名前</div>
               <div className="text-base font-bold text-gray-800 break-words">{studentName.trim()}</div>
-            </div>
-            <div className="px-4 py-3">
-              <div className="text-xs text-gray-500 mb-1">連絡事項</div>
-              <div className="text-sm text-gray-800 whitespace-pre-wrap break-words leading-relaxed">
-                {notes.trim() || '（記入なし）'}
-              </div>
             </div>
           </section>
           <Price />
@@ -236,21 +229,6 @@ export default function ExamApplyPage() {
             onChange={e => setStudentName(e.target.value)}
             placeholder="例：糸島 太郎"
             className="w-full px-3 py-3 border-2 border-gray-200 rounded-xl text-base focus:outline-none focus:border-orange-400"
-          />
-        </section>
-
-        <section className="bg-white rounded-2xl shadow-sm px-4 py-4">
-          <label htmlFor="notes" className="block text-sm font-bold text-gray-800 mb-2">
-            連絡事項
-            <span className="ml-2 text-xs font-normal text-gray-500">任意</span>
-          </label>
-          <textarea
-            id="notes"
-            value={notes}
-            onChange={e => setNotes(e.target.value)}
-            placeholder="例：2月6日は私立入試のため欠席します。"
-            rows={3}
-            className="w-full px-3 py-3 border-2 border-gray-200 rounded-xl text-base focus:outline-none focus:border-orange-400 resize-y"
           />
         </section>
 

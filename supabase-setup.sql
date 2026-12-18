@@ -102,7 +102,7 @@ CREATE INDEX IF NOT EXISTS idx_juku_lesson_reports_teacher ON juku_lesson_report
 CREATE TABLE IF NOT EXISTS juku_exam_apply (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
   student_name text NOT NULL,
-  notes text,
+  notes text, -- 現在は未使用（申込フォームから連絡事項の欄を外した）
   created_at timestamp with time zone DEFAULT now()
 );
 
